@@ -389,10 +389,12 @@ func fmt(_ b: Int64) -> String { ByteCountFormatter.string(fromByteCount: b, cou
 @main
 struct XotiraApp: App {
     @StateObject private var model = AppModel()
+    @StateObject private var ssd = SSDModel()
     var body: some Scene {
         WindowGroup("Xotira Tozalagich") {
             ContentView()
                 .environmentObject(model)
+                .environmentObject(ssd)
                 .frame(minWidth: 960, minHeight: 620)
         }
     }
@@ -406,6 +408,7 @@ struct ContentView: View {
             ScrollView {
                 VStack(alignment: .leading, spacing: 2) {
                     sideButton(id: "overview", title: "Umumiy ko'rinish", icon: "chart.pie", trailing: nil)
+                    sideButton(id: "ssd", title: "SSD ma'lumoti", icon: "internaldrive", trailing: nil)
                     sectionHeader("Xavfsiz tozalanadi")
                     ForEach(Category.allCases.filter { $0.risk == .safe }) { row($0) }
                     sectionHeader("Ko'rib chiqing")
@@ -418,7 +421,9 @@ struct ContentView: View {
             Divider()
             VStack(spacing: 0) {
                 Group {
-                    if let s = m.sel, let c = Category(rawValue: s) {
+                    if m.sel == "ssd" {
+                        SSDView()
+                    } else if let s = m.sel, let c = Category(rawValue: s) {
                         CategoryView(cat: c)
                     } else {
                         OverviewView(select: { m.sel = $0.rawValue })

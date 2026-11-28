@@ -18,6 +18,21 @@ macOS uchun oddiy disk tozalash dasturi. Diskni skanerlab, keraksiz bo'lishi mum
 - iPhone/iPad zaxiralari
 - 500 MB dan katta fayllar
 
+## SSD ma'lumoti
+
+"SSD ma'lumoti" bo'limida quyidagilar ko'rsatiladi:
+- **Joy:** band va bo'sh joy, tizim o'zi bo'shata oladigan (purgeable) joy
+- **Qurilma:** model, firmware, seriya raqami, ulanish turi, TRIM, FileVault
+- **Sog'lig'i:** SMART holati. `smartmontools` o'rnatilgan bo'lsa, yana: qolgan resurs (%), jami yozilgan/o'qilgan hajm, ishlagan soat, harorat, xatolik bloklar
+- **APFS bo'limlari:** Data, System, Preboot, VM, Recovery va har birining vazifasi
+- **Swap:** RAM yetmaganda SSD'dan qancha joy olingani
+- **Time Machine** lokal snapshot'lari
+- **Joyni nima egallagan:** papkalar bo'yicha taqsimot
+
+```bash
+brew install smartmontools   # ixtiyoriy, yeyilish % va TBW uchun
+```
+
 ## O'chirish
 
 - Hech narsa avtomatik o'chirilmaydi. Har safar tasdiqlash so'raladi.
