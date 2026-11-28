@@ -33,6 +33,13 @@ macOS uchun oddiy disk tozalash dasturi. Diskni skanerlab, keraksiz bo'lishi mum
 brew install smartmontools   # ixtiyoriy, yeyilish % va TBW uchun
 ```
 
+## Diskka kim yozyapti
+
+SSD'ni asosan yozish yeyadi. Bu bo'lim har 2 soniyada yangilanadi va quyidagilarni ko'rsatadi:
+- Kompyuter yoqilgandan beri diskka jami qancha yozilgani, kuniga o'rtacha va hozirgi tezlik
+- Yozishning qancha qismi ilovalarga, qanchasi tizimga (swap, kernel) to'g'ri kelishi
+- Ilovalar ro'yxati, yordamchi jarayonlari bilan birga (masalan, Brave Helper Brave'ga qo'shiladi). Ro'yxatni jami yozilgan hajm yoki hozirgi tezlik bo'yicha saralash mumkin
+
 ## O'chirish
 
 - Hech narsa avtomatik o'chirilmaydi. Har safar tasdiqlash so'raladi.
