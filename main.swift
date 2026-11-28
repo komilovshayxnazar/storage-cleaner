@@ -228,10 +228,41 @@ final class AppModel: ObservableObject {
     init() { refreshDisk(); checkFullDiskAccess() }
 
     /// TCC bazasini o'qiy olsak — Full Disk Access berilgan.
+    @Published var fdaChecked = false
+
     func checkFullDiskAccess() {
-        let tcc = Scan.p("Library/Application Support/com.apple.TCC/TCC.db")
-        if let h = try? FileHandle(forReadingFrom: tcc) { try? h.close(); hasFullDiskAccess = true }
-        else { hasFullDiskAccess = false }
+        // Faqat Full Disk Access bilan ochiladigan bir nechta joyni sinab ko'ramiz
+        let probes = [
+            "Library/Application Support/com.apple.TCC/TCC.db",
+            "Library/Safari/Bookmarks.plist",
+            "Library/Safari",
+            "Library/Mail",
+            "Library/Messages",
+            "Library/Containers/com.apple.stocks",
+        ].map { Scan.p($0) }
+        let fm = FileManager.default
+        var ok = false
+        for u in probes where fm.fileExists(atPath: u.path) {
+            var isDir: ObjCBool = false
+            fm.fileExists(atPath: u.path, isDirectory: &isDir)
+            if isDir.boolValue {
+                if (try? fm.contentsOfDirectory(atPath: u.path)) != nil { ok = true; break }
+            } else if let h = try? FileHandle(forReadingFrom: u) {
+                try? h.close(); ok = true; break
+            }
+        }
+        hasFullDiskAccess = ok
+        fdaChecked = true
+    }
+
+    /// Dasturni yopib, qayta ochadi (Full Disk Access shundan keyin kuchga kiradi).
+    func relaunch() {
+        let path = Bundle.main.bundlePath
+        let task = Process()
+        task.executableURL = URL(fileURLWithPath: "/bin/sh")
+        task.arguments = ["-c", "sleep 1; /usr/bin/open \"$0\"", path]
+        try? task.run()
+        NSApp.terminate(nil)
     }
 
     /// Ruxsat yetmagan fayllarni Finder orqali Savatga o'tkazadi (macOS bir marta ruxsat so'raydi).
@@ -505,13 +536,18 @@ struct OverviewView: View {
                         Image(systemName: "lock.trianglebadge.exclamationmark").font(.title2).foregroundStyle(.orange)
                         VStack(alignment: .leading, spacing: 6) {
                             Text("Full Disk Access berilmagan").font(.headline)
-                            Text("Documents, Desktop, Savat kabi himoyalangan papkalardagi fayllarni o'chirish uchun ruxsat kerak. Ruxsat bergach, dasturni ⌘Q bilan yopib qayta oching.")
+                            Text("Documents, Desktop, Savat kabi himoyalangan papkalardagi fayllarni o'chirish uchun ruxsat kerak.\n1) \"Sozlamalarni ochish\" → ro'yxatda Xotira Tozalagich'ni yoqing (yo'q bo'lsa + bilan /Applications'dan qo'shing; eski yozuv bo'lsa − bilan o'chirib, qayta qo'shing).\n2) \"Qayta ishga tushirish\" ni bosing — macOS ruxsatni faqat dastur qayta ochilganda beradi.")
                                 .font(.callout).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
                             HStack {
                                 Button("Sozlamalarni ochish") {
                                     NSWorkspace.shared.open(URL(string: "x-apple.systempreferences:com.apple.preference.security?Privacy_AllFiles")!)
                                 }
-                                Button("Qayta tekshirish") { m.checkFullDiskAccess() }
+                                Button("Qayta ishga tushirish") { m.relaunch() }
+                                    .buttonStyle(.borderedProminent)
+                                Button("Ko'rsatish (Finder)") {
+                                    NSWorkspace.shared.activateFileViewerSelecting([Bundle.main.bundleURL])
+                                }
+                                .help("Dastur faylini Finder'da ko'rsatadi — uni Full Disk Access ro'yxatiga sudrab qo'yishingiz mumkin")
                             }
                         }
                     }
