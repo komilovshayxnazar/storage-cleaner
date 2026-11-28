@@ -33,6 +33,10 @@ Xcode Command Line Tools kerak (`xcode-select --install`).
 cp -R "Xotira Tozalagich.app" /Applications/
 ```
 
-Savat va boshqa himoyalangan papkalarni ko'rish uchun dasturga ruxsat bering: **System Settings → Privacy & Security → Full Disk Access**.
+Savat, Documents, Desktop kabi himoyalangan papkalardagi fayllarni o'chirish uchun dasturga ruxsat bering: **System Settings → Privacy & Security → Full Disk Access**. Ruxsat bergandan keyin dasturni ⌘Q bilan yopib qayta oching.
+
+Dastur ad-hoc imzo bilan yig'iladi. Shuning uchun har gal qayta yig'ilganda macOS uni yangi dastur deb hisoblaydi. Bunday holatda Full Disk Access ro'yxatidan eski yozuvni **−** tugmasi bilan o'chirib, dasturni qaytadan qo'shing.
+
+Ruxsat yetmay qolgan fayllarni dastur Finder orqali Savatga o'tkazib ko'radi. Bunda macOS bir marta "Finder'ni boshqarish"ga ruxsat so'raydi.
 
 Talab: macOS 14+.

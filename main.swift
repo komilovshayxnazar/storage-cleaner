@@ -223,7 +223,29 @@ final class AppModel: ObservableObject {
 
     var hasScanned: Bool { !results.isEmpty }
 
-    init() { refreshDisk() }
+    @Published var hasFullDiskAccess = true
+
+    init() { refreshDisk(); checkFullDiskAccess() }
+
+    /// TCC bazasini o'qiy olsak — Full Disk Access berilgan.
+    func checkFullDiskAccess() {
+        let tcc = Scan.p("Library/Application Support/com.apple.TCC/TCC.db")
+        if let h = try? FileHandle(forReadingFrom: tcc) { try? h.close(); hasFullDiskAccess = true }
+        else { hasFullDiskAccess = false }
+    }
+
+    /// Ruxsat yetmagan fayllarni Finder orqali Savatga o'tkazadi (macOS bir marta ruxsat so'raydi).
+    func trashViaFinder(_ urls: [URL]) -> (ok: [URL], error: String?) {
+        guard !urls.isEmpty else { return ([], nil) }
+        func esc(_ s: String) -> String { s.replacingOccurrences(of: "\\", with: "\\\\").replacingOccurrences(of: "\"", with: "\\\"") }
+        let list = urls.map { "POSIX file \"\(esc($0.path))\"" }.joined(separator: ", ")
+        let src = "tell application \"Finder\" to delete {\(list)}"
+        var err: NSDictionary?
+        NSAppleScript(source: src)?.executeAndReturnError(&err)
+        let ok = urls.filter { !FileManager.default.fileExists(atPath: $0.path) }
+        let msg = err.map { ($0[NSAppleScript.errorMessage] as? String) ?? "Finder xatosi" }
+        return (ok, ok.count == urls.count ? nil : msg)
+    }
 
     func refreshDisk() {
         let keys: Set<URLResourceKey> = [.volumeTotalCapacityKey, .volumeAvailableCapacityForImportantUsageKey]
@@ -277,8 +299,8 @@ final class AppModel: ObservableObject {
         let idx = sizeIndex
         deleting = true
         Task {
-            let outcome = await Task.detached(priority: .userInitiated) { () -> ([URL], [String], Int64) in
-                var done: [URL] = [], errors: [String] = [], freed: Int64 = 0
+            let outcome = await Task.detached(priority: .userInitiated) { () -> ([URL], [String], Int64, [URL]) in
+                var done: [URL] = [], errors: [String] = [], freed: Int64 = 0, denied: [URL] = []
                 let fm = FileManager.default
                 for u in urls {
                     do {
@@ -286,12 +308,29 @@ final class AppModel: ObservableObject {
                         if forever || inTrash { try fm.removeItem(at: u) } else { try fm.trashItem(at: u, resultingItemURL: nil) }
                         done.append(u); freed += idx[u] ?? 0
                     } catch {
-                        errors.append("\(u.lastPathComponent): \(error.localizedDescription)")
+                        let ns = error as NSError
+                        let permission = ns.code == NSFileWriteNoPermissionError || ns.code == NSFileReadNoPermissionError
+                            || (ns.userInfo[NSUnderlyingErrorKey] as? NSError)?.code == 1
+                        if permission && !forever {
+                            denied.append(u)
+                        } else {
+                            errors.append("\(u.lastPathComponent): \(error.localizedDescription)")
+                        }
                     }
                 }
-                return (done, errors, freed)
+                return (done, errors, freed, denied)
             }.value
-            let (done, errors, freed) = outcome
+            var (done, errors, freed, denied) = outcome
+            if !denied.isEmpty {
+                status = "Finder orqali Savatga o'tkazilmoqda…"
+                let r = trashViaFinder(denied)
+                done += r.ok
+                freed += r.ok.reduce(0) { $0 + (idx[$1] ?? 0) }
+                for u in denied where !r.ok.contains(u) {
+                    errors.append("\(u.lastPathComponent): ruxsat yo'q\(r.error.map { " (\($0))" } ?? "")")
+                }
+                status = ""
+            }
             let doneSet = Set(done)
             for (c, items) in results { results[c] = items.filter { !doneSet.contains($0.url) } }
             selected.subtract(doneSet)
@@ -305,7 +344,7 @@ final class AppModel: ObservableObject {
             if !errors.isEmpty {
                 msg += "\n\n\(errors.count) ta element o'chirilmadi:\n" + errors.prefix(8).joined(separator: "\n")
                 if errors.count > 8 { msg += "\n…" }
-                msg += "\n\nAgar 'ruxsat yo'q' xatosi bo'lsa — Tizim sozlamalarida dasturga Full Disk Access bering."
+                msg += "\n\nAgar 'ruxsat yo'q' xatosi bo'lsa: Tizim sozlamalari → Maxfiylik va xavfsizlik → Full Disk Access da dasturni yoqing, so'ng dasturni to'liq yopib (⌘Q) qayta oching. Ruxsat faqat qayta ochilgandan keyin kuchga kiradi."
             }
             alertText = msg
         }
@@ -461,6 +500,25 @@ struct OverviewView: View {
             VStack(alignment: .leading, spacing: 20) {
                 Text("Xotira Tozalagich").font(.largeTitle.bold())
                 DiskBar()
+                if !m.hasFullDiskAccess {
+                    HStack(alignment: .top, spacing: 12) {
+                        Image(systemName: "lock.trianglebadge.exclamationmark").font(.title2).foregroundStyle(.orange)
+                        VStack(alignment: .leading, spacing: 6) {
+                            Text("Full Disk Access berilmagan").font(.headline)
+                            Text("Documents, Desktop, Savat kabi himoyalangan papkalardagi fayllarni o'chirish uchun ruxsat kerak. Ruxsat bergach, dasturni ⌘Q bilan yopib qayta oching.")
+                                .font(.callout).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
+                            HStack {
+                                Button("Sozlamalarni ochish") {
+                                    NSWorkspace.shared.open(URL(string: "x-apple.systempreferences:com.apple.preference.security?Privacy_AllFiles")!)
+                                }
+                                Button("Qayta tekshirish") { m.checkFullDiskAccess() }
+                            }
+                        }
+                    }
+                    .padding(14)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    .background(RoundedRectangle(cornerRadius: 12).fill(Color.orange.opacity(0.12)))
+                }
                 if !m.hasScanned && !m.scanning {
                     VStack(spacing: 14) {
                         Image(systemName: "sparkle.magnifyingglass").font(.system(size: 54)).foregroundStyle(.tint)

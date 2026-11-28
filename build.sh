@@ -21,6 +21,11 @@ cat > "$APP/Contents/Info.plist" <<'PLIST'
   <key>LSMinimumSystemVersion</key><string>14.0</string>
   <key>NSHighResolutionCapable</key><true/>
   <key>NSPrincipalClass</key><string>NSApplication</string>
+  <key>NSDocumentsFolderUsageDescription</key><string>Documents papkasidagi keraksiz fayllarni topish va o'chirish uchun.</string>
+  <key>NSDesktopFolderUsageDescription</key><string>Desktop'dagi keraksiz fayllarni topish va o'chirish uchun.</string>
+  <key>NSDownloadsFolderUsageDescription</key><string>Downloads papkasidagi eski fayllarni topish va o'chirish uchun.</string>
+  <key>NSRemovableVolumesUsageDescription</key><string>Fayllarni skanerlash uchun.</string>
+  <key>NSAppleEventsUsageDescription</key><string>Ruxsat yetmagan fayllarni Finder orqali Savatga o'tkazish uchun.</string>
 </dict>
 </plist>
 PLIST
