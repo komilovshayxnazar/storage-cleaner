@@ -40,6 +40,14 @@ SSD'ni asosan yozish yeyadi. Bu bo'lim har 2 soniyada yangilanadi va quyidagilar
 - Yozishning qancha qismi ilovalarga, qanchasi tizimga (swap, kernel) to'g'ri kelishi
 - Ilovalar ro'yxati, yordamchi jarayonlari bilan birga (masalan, Brave Helper Brave'ga qo'shiladi). Ro'yxatni jami yozilgan hajm yoki hozirgi tezlik bo'yicha saralash mumkin
 
+## RAM va swap
+
+RAM yetishmasa, macOS xotiradagi ma'lumotni SSD'ga chiqaradi (swap) va bu diskni yeyadi. Bu bo'lim quyidagilarni ko'rsatadi:
+- Xotira bosimi (normal, yuqori yoki kritik)
+- RAM taqsimoti: ilovalar, tizim, siqilgan xotira, kesh va bo'sh joy
+- Swap hajmi va hozir SSD'ga qancha swap yozilayotgani
+- RAM'ni eng ko'p egallagan ilovalar. Ularni shu yerning o'zidan "Yopish" tugmasi bilan yopish mumkin
+
 ## O'chirish
 
 - Hech narsa avtomatik o'chirilmaydi. Har safar tasdiqlash so'raladi.
